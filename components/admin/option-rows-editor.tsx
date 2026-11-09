@@ -116,6 +116,7 @@ export function OptionRowsEditor({
                   <input
                     type="checkbox"
                     checked={row.isActive !== false}
+                    aria-label={`Show ${row.label.trim() || `row ${i + 1}`} to customers`}
                     onChange={(e) => update(i, { isActive: e.target.checked })}
                   />
                   On

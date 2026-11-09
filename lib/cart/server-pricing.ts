@@ -19,6 +19,7 @@
 import { calculateUnitPrice, calculateLineTotal } from "./math";
 import { applyDerivedWeights } from "@/lib/menu/weight-tiers";
 import type { CartItem, MenuItemForCart } from "./types";
+import { switchedOffChoice } from "@/lib/menu/option-switches";
 
 export interface RepricedLine {
   menuItemId: string;
@@ -78,6 +79,13 @@ export function repriceCart(
     const minimum = item.min_order_qty ?? 1;
     if (quantity < minimum) {
       errors.push(`${item.name} is sold in ${minimum}s. Please order at least ${minimum}.`);
+      continue;
+    }
+
+    // Hidden from the page, but a page opened before the switch still offers it.
+    const off = switchedOffChoice(item, line.selections ?? {});
+    if (off) {
+      errors.push(`${item.name}: ${off} isn't available right now. Please remove it from your basket and choose again.`);
       continue;
     }
 

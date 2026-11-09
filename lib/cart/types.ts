@@ -54,6 +54,8 @@ export interface PriceOption {
   label: string;
   price?: number; // in cents (weight_tiers price_options)
   price_delta?: number; // in cents (variants/decoration_tiers/size_options)
+  /** False hides a weight, size or flavour from customers (lib/menu/option-switches.ts). */
+  is_active?: boolean;
   /**
    * Some rows were seeded with `name` where the rest of the schema uses
    * `label`. See optionLabel below; migration 00035 normalises them.

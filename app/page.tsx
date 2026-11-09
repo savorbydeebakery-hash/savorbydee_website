@@ -12,6 +12,7 @@ import { BehindTheScenes } from "@/components/home/behind-the-scenes";
 import { AboutUs } from "@/components/home/about-us";
 import { Reveal } from "@/components/kinetic/reveal";
 import { applyDerivedWeights } from "@/lib/menu/weight-tiers";
+import { applyOptionSwitches } from "@/lib/menu/option-switches";
 import { applyPhotoRule, showPreorderPhotos } from "@/lib/menu/photos";
 import {
   pickMenuPhoto,
@@ -199,7 +200,7 @@ export default async function HomePage() {
           because the ladder is computed from the category rather than stored
           on the item. */}
       <Reveal y={36}>
-        <BestSellers items={applyDerivedWeights(applyPhotoRule(bestsellers, showPreorderPhotos(settings)))} />
+        <BestSellers items={applyOptionSwitches(applyDerivedWeights(applyPhotoRule(bestsellers, showPreorderPhotos(settings))))} />
       </Reveal>
 
       {/* 5. Custom Order */}

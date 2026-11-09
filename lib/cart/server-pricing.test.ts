@@ -147,6 +147,34 @@ describe("repriceCart", () => {
   });
 });
 
+describe("switched-off choices", () => {
+  const cake = item({
+    price_model: "weight_tiers",
+    price_options: [
+      { label: "Bento", price: 44000, is_active: false },
+      { label: "500gms", price: 88000 },
+    ],
+    addons: [{ name: "Twisted candle", price: 5000, is_active: false }],
+  });
+
+  it("refuses a size that's been switched off since the page was opened", () => {
+    const result = repriceCart([line({ selections: { weight: "Bento" } })], [cake]);
+    expect(result.lines).toHaveLength(0);
+    expect(result.errors[0]).toContain("Bento isn't available");
+  });
+
+  it("refuses a switched-off add-on", () => {
+    const result = repriceCart([line({ selections: { weight: "500gms", addons: ["Twisted candle"] } })], [cake]);
+    expect(result.errors[0]).toContain("Twisted candle isn't available");
+  });
+
+  it("prices a size that's still on, as before", () => {
+    const result = repriceCart([line({ selections: { weight: "500gms" } })], [cake]);
+    expect(result.errors).toEqual([]);
+    expect(result.lines[0].unitPriceCents).toBe(88000);
+  });
+});
+
 describe("postedTotalIsShort", () => {
   it("catches a total lower than the truth", () => {
     expect(postedTotalIsShort(100, 90000)).toBe(true);

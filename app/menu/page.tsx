@@ -8,6 +8,7 @@ import { MenuPageNav } from "@/components/menu/menu-page-nav";
 import { PropField } from "@/components/props/prop-field";
 import { Macaron, Cherry, Sprinkles } from "@/components/props/pastry-props";
 import { applyDerivedWeights } from "@/lib/menu/weight-tiers";
+import { applyOptionSwitches } from "@/lib/menu/option-switches";
 import { applyPhotoRule, showPreorderPhotos } from "@/lib/menu/photos";
 import { PromoBanner } from "@/components/promo-banner";
 
@@ -56,7 +57,7 @@ export default async function MenuPage({
   const preorderItems = toPreorderListing(menuItems);
   const usedCategoryIds = new Set(preorderItems.map((i) => i.category_id));
   const preorderCategories = (categories ?? []).filter((c) => usedCategoryIds.has(c.id));
-  const listed = applyDerivedWeights(applyPhotoRule(preorderItems, showPreorderPhotos(settings)));
+  const listed = applyOptionSwitches(applyDerivedWeights(applyPhotoRule(preorderItems, showPreorderPhotos(settings))));
 
   return (
     <div>

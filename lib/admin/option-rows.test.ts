@@ -18,8 +18,8 @@ describe("price option rows", () => {
     ];
     const drafts = toOptionDrafts(stored, "price_delta", paiseToRupeeInput);
     expect(drafts).toEqual([
-      { label: "Basic", amount: "0" },
-      { label: "Custom", amount: "0" },
+      { label: "Basic", amount: "0", isActive: true },
+      { label: "Custom", amount: "0", isActive: true },
     ]);
     expect(fromOptionDrafts(drafts, "price_delta")).toEqual(stored);
   });
@@ -31,6 +31,16 @@ describe("price option rows", () => {
     ];
     const drafts = toOptionDrafts(stored, "price", paiseToRupeeInput);
     expect(drafts.map((d) => d.amount)).toEqual(["1800", "3600"]);
+    expect(fromOptionDrafts(drafts, "price")).toEqual(stored);
+  });
+
+  it("keeps a size switched off, and leaves switched-on ones as they were stored", () => {
+    const stored = [
+      { label: "Bento", price: 44000, is_active: false },
+      { label: "500gms", price: 88000 },
+    ];
+    const drafts = toOptionDrafts(stored, "price", paiseToRupeeInput);
+    expect(drafts.map((d) => d.isActive)).toEqual([false, true]);
     expect(fromOptionDrafts(drafts, "price")).toEqual(stored);
   });
 

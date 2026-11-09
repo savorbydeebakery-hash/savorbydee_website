@@ -2,6 +2,7 @@ import { cache } from "react";
 import { publicSupabase, getSiteSettings } from "@/lib/site/public-data";
 import { categorySlug } from "@/lib/menu/category-slug";
 import { applyDerivedWeights } from "@/lib/menu/weight-tiers";
+import { applyOptionSwitches } from "@/lib/menu/option-switches";
 import { applyPhotoRule, showPreorderPhotos } from "@/lib/menu/photos";
 import type { MenuItemForCart } from "@/lib/cart/types";
 
@@ -56,6 +57,6 @@ export const getPreorderCategory = cache(async (slug: string) => {
   return {
     category,
     settings,
-    items: applyDerivedWeights(applyPhotoRule(listed, showPreorderPhotos(settings))) as MenuItemForCart[],
+    items: applyOptionSwitches(applyDerivedWeights(applyPhotoRule(listed, showPreorderPhotos(settings)))) as MenuItemForCart[],
   };
 });

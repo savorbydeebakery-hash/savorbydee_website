@@ -9,6 +9,7 @@ import { MenuPageNav } from "@/components/menu/menu-page-nav";
 import { MenuFeatureTiles, type FeatureTile } from "@/components/home/menu-feature-tiles";
 import { MenuTypeTabs } from "@/components/home/menu-type-tabs";
 import { applyDerivedWeights } from "@/lib/menu/weight-tiers";
+import { applyOptionSwitches } from "@/lib/menu/option-switches";
 import { applyPhotoRule, showPreorderPhotos } from "@/lib/menu/photos";
 import { PromoBanner } from "@/components/promo-banner";
 
@@ -99,7 +100,7 @@ export default async function MenuTypePage({
     getSiteSettings(),
   ]);
 
-  const withWeights = applyDerivedWeights(applyPhotoRule(items, showPreorderPhotos(settings)));
+  const withWeights = applyOptionSwitches(applyDerivedWeights(applyPhotoRule(items, showPreorderPhotos(settings))));
 
   // Today's Menu timing from Settings, so the page never disagrees with the
   // checkout (pickup minutes: migration 00053; delivery: global_notice_hours).

@@ -34,7 +34,7 @@ export type OptionValueKey = "price" | "price_delta";
 export interface OptionRowDraft {
   label: string;
   amount: string;
-  /** Add-ons only. Undefined for the other lists. */
+  /** On or off for customers. Add-ons, weights, sizes and flavours have the switch. */
   isActive?: boolean;
 }
 
@@ -55,6 +55,7 @@ export function toOptionDrafts(
   return (options ?? []).map((o) => ({
     label: optionLabel(o),
     amount: paiseToText(o[key] ?? 0),
+    isActive: o.is_active !== false,
   }));
 }
 
@@ -73,6 +74,8 @@ export function fromOptionDrafts(rows: OptionRowDraft[], key: OptionValueKey): P
     .map((r) => ({
       label: r.label.trim(),
       [key]: rupeeInputToPaise(r.amount) ?? 0,
+      // Only written when off, so a list nobody switched stays exactly as it was.
+      ...(r.isActive === false ? { is_active: false } : {}),
     })) as PriceOption[];
 }
 

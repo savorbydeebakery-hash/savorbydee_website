@@ -768,7 +768,8 @@ function MenuItemForm({
             labelPlaceholder="1 kg"
             rows={priceRows}
             onChange={setPriceRows}
-            hint="A full price for each weight, not an extra; customers choose one. Frosted Sponge Cakes leave this empty — their weights are worked out from the base price by the category's multipliers."
+            withActive
+            hint="A full price for each weight, not an extra; customers choose one. Untick On when one sells out, such as the Bento, and customers stop seeing it; tick it again when it's back. Stock counts the item as a whole, whatever the size. On the Preorder Menu, Frosted Sponge Cakes can leave this empty: their weights are worked out from the base price."
           />
           <OptionRowsEditor
             label="Decoration"
@@ -793,7 +794,8 @@ function MenuItemForm({
             labelPlaceholder="Eggless"
             rows={variantRows}
             onChange={setVariantRows}
-            hint="One-of choices that change the price, such as eggless."
+            withActive
+            hint="One-of choices that change the price, such as eggless. Switch one off to hide it until it's back."
           />
           <OptionRowsEditor
             label="Sizes"
@@ -801,6 +803,7 @@ function MenuItemForm({
             labelPlaceholder="6 inch"
             rows={sizeRows}
             onChange={setSizeRows}
+            withActive
             hint="Added to the base price. Leave empty if the item comes one size."
           />
         </div>
