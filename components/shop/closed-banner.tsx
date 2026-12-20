@@ -35,7 +35,14 @@ export function ClosedBanner() {
               {status.reason === "changed-hours" && status.note?.trim() ? `${status.note.trim()} ` : null}
               Today&rsquo;s Menu reopens{" "}
               {status.nextOpenIso ? formatIstSlot(status.nextOpenIso) : "when we open"}.{" "}
-              <strong>Preorders are open any time</strong>; we&rsquo;ll confirm yours when we open.
+              {/* Paused in Settings -> Pauses & Notices: don't promise preorders. */}
+              {status.preordersPaused ? (
+                <strong>Preorders are closed for now.</strong>
+              ) : (
+                <>
+                  <strong>Preorders are open any time</strong>; we&rsquo;ll confirm yours when we open.
+                </>
+              )}
             </>
           ) : (
             <>Not accepting orders at the moment. {closedMessage(status)}</>

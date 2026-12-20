@@ -11,6 +11,7 @@ import { MenuTypeTabs } from "@/components/home/menu-type-tabs";
 import { applyDerivedWeights } from "@/lib/menu/weight-tiers";
 import { applyOptionSwitches } from "@/lib/menu/option-switches";
 import { applyPhotoRule, showPreorderPhotos } from "@/lib/menu/photos";
+import { ImageDisclaimer, imageDisclaimerText } from "@/components/site/image-disclaimer";
 import { PromoBanner } from "@/components/promo-banner";
 
 export const dynamic = "force-dynamic"; // see app/page.tsx — ISR hangs on memoryQueue
@@ -173,6 +174,8 @@ export default async function MenuTypePage({
         <div className="mt-8 md:mt-10">
           <MenuTypeGrid items={withWeights} groups={groups} empty={menu.empty} />
         </div>
+
+        <ImageDisclaimer className="mt-8" text={imageDisclaimerText(settings)} />
 
         {/* The "see the full menu instead" link is gone: the full menu is the
             preorder menu, and MenuPageNav at the top already offers it. */}

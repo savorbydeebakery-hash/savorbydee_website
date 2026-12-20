@@ -4,6 +4,9 @@ import { MenuClient } from "@/components/menu-client";
 import { MenuPageNav } from "@/components/menu/menu-page-nav";
 import { JsonLd } from "@/components/site/json-ld";
 import { getPreorderCategory } from "@/lib/menu/preorder-listing";
+import { PauseNotice } from "@/components/shop/pause-notice";
+import { ImageDisclaimer, imageDisclaimerText } from "@/components/site/image-disclaimer";
+import { preordersPause } from "@/lib/shop/pauses";
 import { breadcrumbSchema, categoryPath, menuSchema, pageMeta } from "@/lib/site/seo";
 
 /**
@@ -55,10 +58,14 @@ export async function CategoryPage({ slug }: { slug: string }) {
           at least {settings?.preorder_notice_hours ?? 24} hours. Sundays don&rsquo;t count, so an
           order placed on a Sunday is ready from Tuesday.
         </p>
+        {preordersPause(settings).paused && (
+          <PauseNotice className="mt-6" title="Preorders are paused" message={preordersPause(settings).message} />
+        )}
       </div>
 
       <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
         <MenuClient categories={[category]} menuItems={items} />
+        <ImageDisclaimer className="mt-6" text={imageDisclaimerText(settings)} />
       </div>
     </div>
   );

@@ -36,6 +36,12 @@ export interface ShopStatus {
   dailyDeliveryHours?: number;
   /** Preorder Menu notice in hours (preorder_notice_hours). */
   preorderNoticeHours?: number;
+  /** Preorders switched off in Settings (migration 00061). Today's Menu is unaffected. */
+  preordersPaused?: boolean;
+  /** The notice shown while preorders are paused. */
+  preordersPausedMessage?: string;
+  /** "Please Note: All images are..." from Settings; null when she turned it off. */
+  imageDisclaimer?: string | null;
 }
 
 const FALLBACK: ShopStatus = {
@@ -76,6 +82,11 @@ export function useCanOrder(item: { daily_menu?: boolean } | null | undefined): 
   message: string | null;
 } {
   const status = useShopStatus();
+
+  // A paused Preorder Menu can be read but not ordered from.
+  if (status.preordersPaused && item && !item.daily_menu) {
+    return { canOrder: false, message: status.preordersPausedMessage ?? null };
+  }
 
   if (!status.isOpen) {
     if (item && !item.daily_menu && status.preordersWhenClosed !== false) {

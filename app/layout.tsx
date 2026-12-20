@@ -11,6 +11,8 @@ import { SplashLoader } from "@/components/splash-loader";
 import { TitleReveal } from "@/components/kinetic/title-reveal";
 import { SmoothScroll } from "@/components/kinetic/smooth-scroll";
 import { MobileStickyBar } from "@/components/layout/mobile-sticky-bar";
+import { preordersPause } from "@/lib/shop/pauses";
+import { imageDisclaimerText } from "@/components/site/image-disclaimer";
 import { ShopStatusProvider, type ShopStatus } from "@/components/shop/shop-status";
 import { ClosedBanner } from "@/components/shop/closed-banner";
 import { getSiteSettings } from "@/lib/site/public-data";
@@ -127,9 +129,12 @@ async function readShopStatus(): Promise<ShopStatus> {
       dailyPickupMinutes: (data as { daily_pickup_notice_minutes?: number | null } | null)?.daily_pickup_notice_minutes ?? 10,
       dailyDeliveryHours: data?.global_notice_hours ?? 2,
       preorderNoticeHours: data?.preorder_notice_hours ?? 24,
+      preordersPaused: preordersPause(data).paused,
+      preordersPausedMessage: preordersPause(data).message,
+      imageDisclaimer: imageDisclaimerText(data),
     };
   } catch {
-    return { isOpen: true, dailyMenuOpen: true, nextOpenIso: null, reason: "open", preordersWhenClosed: true };
+    return { isOpen: true, dailyMenuOpen: true, nextOpenIso: null, reason: "open", preordersWhenClosed: true, imageDisclaimer: null };
   }
 }
 

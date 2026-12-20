@@ -10,6 +10,9 @@ import { Macaron, Cherry, Sprinkles } from "@/components/props/pastry-props";
 import { applyDerivedWeights } from "@/lib/menu/weight-tiers";
 import { applyOptionSwitches } from "@/lib/menu/option-switches";
 import { applyPhotoRule, showPreorderPhotos } from "@/lib/menu/photos";
+import { PauseNotice } from "@/components/shop/pause-notice";
+import { ImageDisclaimer, imageDisclaimerText } from "@/components/site/image-disclaimer";
+import { preordersPause } from "@/lib/shop/pauses";
 import { PromoBanner } from "@/components/promo-banner";
 
 export const metadata = pageMeta({
@@ -95,6 +98,12 @@ export default async function MenuPage({
       {/* Admin -> Promo Banners -> "Menu Top". Rendered nowhere until now. */}
       <PromoBanner position="menu_top" />
 
+      {preordersPause(settings).paused && (
+        <div className="mx-auto max-w-6xl px-4 pt-5 sm:px-6">
+          <PauseNotice title="Preorders are paused" message={preordersPause(settings).message} />
+        </div>
+      )}
+
       <PropField className="mx-auto max-w-6xl px-4 py-5 sm:px-6 sm:py-12">
         <Macaron size={68} x="-2%" y="6%" depth={0.5} className="hidden xl:block" />
         <Sprinkles size={120} x="94%" y="22%" depth={0.7} className="hidden xl:block" />
@@ -106,6 +115,10 @@ export default async function MenuPage({
           initialCategory={category}
         />
       </PropField>
+
+      <div className="mx-auto max-w-6xl px-4 pb-8 sm:px-6">
+        <ImageDisclaimer text={imageDisclaimerText(settings)} />
+      </div>
 
       {/* The chips above only move around this page. These go to each category's
           own page, which is what Google can find for a search. */}

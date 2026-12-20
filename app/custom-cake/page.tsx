@@ -12,6 +12,9 @@ import { Cake, Upload, Check, X, ArrowRight, MessageCircle } from "lucide-react"
 import { uploadFile } from "@/lib/storage/upload-helper";
 import { cakeRequestMessage, waLink, waNumber } from "@/lib/payments/whatsapp";
 import { formatIstDate } from "@/lib/time/ist";
+import { PauseNotice } from "@/components/shop/pause-notice";
+import { ImageDisclaimer, imageDisclaimerText } from "@/components/site/image-disclaimer";
+import { customCakesPause, DEFAULT_CUSTOM_CAKES_PAUSE_MESSAGE } from "@/lib/shop/pauses";
 
 export const dynamic = "force-dynamic";
 
@@ -30,6 +33,10 @@ export default function CustomCakePage() {
   const [cakeWhatsapp, setCakeWhatsapp] = useState<string | null>(null);
   // The filled-in message, set once the request is saved.
   const [waHref, setWaHref] = useState<string | null>(null);
+  // Settings -> Pauses & Notices. Missing columns (migration 00061 not applied)
+  // read as not paused.
+  const [pause, setPause] = useState({ paused: false, message: DEFAULT_CUSTOM_CAKES_PAUSE_MESSAGE });
+  const [photoNote, setPhotoNote] = useState<string | null>(imageDisclaimerText(null));
 
   useEffect(() => {
     void supabase
@@ -40,6 +47,8 @@ export default function CustomCakePage() {
       .then(({ data }) => {
         const row = data as { cake_whatsapp_number?: string | null; whatsapp_number?: string | null } | null;
         setCakeWhatsapp(waNumber(row?.cake_whatsapp_number) ?? waNumber(row?.whatsapp_number));
+        setPause(customCakesPause(row as Record<string, unknown> | null));
+        setPhotoNote(imageDisclaimerText(row as Record<string, unknown> | null));
       });
   }, [supabase]);
 
@@ -120,7 +129,16 @@ export default function CustomCakePage() {
 
       setSubmitted(true);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Something went wrong");
+      // The database refuses a request made while paused (a page left open from
+      // before the pause) with the notice itself; show that, not a generic error.
+      const code = (err as { code?: string } | null)?.code;
+      const text = (err as { message?: string } | null)?.message;
+      if (code === "P0001" && text) {
+        setPause({ paused: true, message: text });
+        setError(null);
+      } else {
+        setError(err instanceof Error ? err.message : text || "Something went wrong");
+      }
     } finally {
       setSubmitting(false);
     }
@@ -205,6 +223,26 @@ export default function CustomCakePage() {
         </span>
       </Link>
 
+      {pause.paused ? (
+        <>
+          <PauseNotice title="Custom cake requests are paused" message={pause.message} />
+          {cakeWhatsapp && (
+            <p className="mt-4 text-center text-sm text-ink-soft">
+              Need to reach us in the meantime?{" "}
+              <a
+                href={waLink(cakeWhatsapp, "Hi Savor by Dee, I have a question.")}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-semibold text-berry underline underline-offset-4"
+              >
+                Message us on WhatsApp
+              </a>
+            </p>
+          )}
+          <ImageDisclaimer className="mt-6 text-center" text={photoNote} />
+        </>
+      ) : (
+        <>
       {error && (
         <div className="mb-4 rounded-xl bg-red-50 border border-red-200 p-3">
           <p className="text-sm text-red-600">⚠️ {error}</p>
@@ -252,6 +290,8 @@ export default function CustomCakePage() {
             )}
           </div>
 
+          <ImageDisclaimer text={photoNote} />
+
           <div className="rounded-xl bg-yellow-soft border border-yellow/20 p-3">
             <p className="text-sm text-ink-soft">
               ⏰ Custom cakes need <strong>up to 5 days&rsquo; notice</strong>. After submitting, our
@@ -265,6 +305,8 @@ export default function CustomCakePage() {
           </Button>
         </form>
       </Card>
+        </>
+      )}
     </div>
   );
 }

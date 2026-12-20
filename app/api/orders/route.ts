@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { preordersPause } from "@/lib/shop/pauses";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient as createPublicClient } from "@supabase/supabase-js";
 import { createServerClient } from "@supabase/ssr";
@@ -355,6 +356,14 @@ export async function POST(request: NextRequest) {
           );
         }
         orderKind = kinds.has("preorder") ? "preorder" : "daily";
+
+        // Preorders switched off in Settings -> Pauses & Notices. The menu
+        // greys its items out, but a basket built earlier or a direct post
+        // would still get here. Today's Menu orders go on as normal.
+        const paused = preordersPause(noticeSettings);
+        if (orderKind === "preorder" && paused.paused) {
+          return NextResponse.json({ error: paused.message }, { status: 400 });
+        }
       }
 
       // --- Price (AUTHORITATIVE) ---

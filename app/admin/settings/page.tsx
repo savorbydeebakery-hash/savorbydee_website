@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useCallback } from "react";
 import { createClient } from "@/lib/supabase/client";
+import Link from "@/components/site/link";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input, Textarea } from "@/components/ui/input";
@@ -83,6 +84,12 @@ interface SiteSettings {
   daily_menu_image_url: string | null;
   preorder_menu_image_url: string | null;
   custom_order_image_url: string | null;
+  // Migration 00061; missing until it is applied.
+  custom_cakes_paused?: boolean;
+  custom_cakes_paused_message?: string | null;
+  preorders_paused?: boolean;
+  preorders_paused_message?: string | null;
+  image_disclaimer?: string | null;
 }
 
 const TABS = [
@@ -92,6 +99,7 @@ const TABS = [
   { id: "hours", label: "Operating Hours" },
   { id: "delivery", label: "Delivery" },
   { id: "payment", label: "Payment" },
+  { id: "pauses", label: "Pauses & Notices" },
 ];
 
 const DAYS = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"];
@@ -110,6 +118,10 @@ export default function AdminSettingsPage() {
   // 00040). This only decides whether staff are shown controls that would be
   // refused — the trigger is the lock, not this.
   const [isAdmin, setIsAdmin] = useState(false);
+  // False until migration 00061 is applied: the row then has no pause columns,
+  // and sending them in the save would make the whole save fail. They are only
+  // ever in the row (and so in the save) when the database already has them.
+  const [hasPauseColumns, setHasPauseColumns] = useState(false);
 
   const fetchSettings = useCallback(async () => {
     const [{ data }, { data: auth }] = await Promise.all([
@@ -117,6 +129,7 @@ export default function AdminSettingsPage() {
       supabase.auth.getUser(),
     ]);
     setSettings(data as SiteSettings);
+    setHasPauseColumns(Boolean(data) && "preorders_paused" in (data as object) && "custom_cakes_paused" in (data as object));
     if (auth.user) {
       const { data: profile } = await supabase
         .from("profiles")
@@ -550,6 +563,94 @@ export default function AdminSettingsPage() {
               recorded as ₹0 instead of waiting for you to quote one.
             </p>
           </div>
+        </Card>
+      )}
+
+      {/* Pauses & Notices (migration 00061) */}
+      {activeTab === "pauses" && (
+        <Card className="flex flex-col gap-6">
+          {!hasPauseColumns && (
+            <p role="note" className="rounded-xl border border-yellow/30 bg-yellow-soft p-3 text-sm text-ink-soft">
+              These switches are not ready yet: the database update (migration 00061) has not been applied.
+              Ask your developer to apply it, then reload this page.
+            </p>
+          )}
+
+          <fieldset disabled={!hasPauseColumns} className="flex flex-col gap-3 disabled:opacity-60">
+            <label className="flex items-start gap-3">
+              <input
+                type="checkbox"
+                checked={settings.preorders_paused === true}
+                onChange={(e) => update("preorders_paused", e.target.checked)}
+                className="mt-1 h-4 w-4 accent-pink"
+              />
+              <span>
+                <span className="block font-semibold text-ink">Pause preorders</span>
+                <span className="block text-xs text-ink-faint">
+                  The Preorder Menu stays visible but nothing on it can be ordered, and customers see the
+                  notice below. Today&rsquo;s Menu is not affected. Untick to take preorders again.
+                </span>
+              </span>
+            </label>
+            <Textarea
+              label="Notice for customers (preorders)"
+              value={settings.preorders_paused_message ?? ""}
+              onChange={(e) => update("preorders_paused_message", e.target.value || null)}
+              rows={3}
+              placeholder="Preorders are closed right now. Please check back soon."
+            />
+          </fieldset>
+
+          <fieldset disabled={!hasPauseColumns} className="flex flex-col gap-3 border-t border-ink/8 pt-6 disabled:opacity-60">
+            <label className="flex items-start gap-3">
+              <input
+                type="checkbox"
+                checked={settings.custom_cakes_paused === true}
+                onChange={(e) => update("custom_cakes_paused", e.target.checked)}
+                className="mt-1 h-4 w-4 accent-pink"
+              />
+              <span>
+                <span className="block font-semibold text-ink">Pause custom cake requests</span>
+                <span className="block text-xs text-ink-faint">
+                  The custom cake form is replaced by the notice below and new requests are refused.
+                  Untick to take requests again.
+                </span>
+              </span>
+            </label>
+            <Textarea
+              label="Notice for customers (custom cakes)"
+              value={settings.custom_cakes_paused_message ?? ""}
+              onChange={(e) => update("custom_cakes_paused_message", e.target.value || null)}
+              rows={3}
+              placeholder="Custom cake requests are paused right now. Please check back soon."
+            />
+            <p className="text-xs text-ink-faint">Leave a notice empty to use the sentence shown in grey.</p>
+          </fieldset>
+
+          <fieldset disabled={!hasPauseColumns} className="flex flex-col gap-3 border-t border-ink/8 pt-6 disabled:opacity-60">
+            <Textarea
+              label="Photo note"
+              value={settings.image_disclaimer ?? ""}
+              onChange={(e) => update("image_disclaimer", e.target.value)}
+              rows={4}
+            />
+            <p className="text-xs text-ink-faint">
+              Shown under the menu, on cake pages and on the custom cake form. Leave empty to hide it.
+            </p>
+          </fieldset>
+
+          {/* The client asked where a general notice could go; the strip has
+              existed under Promo Banners all along. */}
+          <p className="rounded-xl bg-ink/[0.03] p-3 text-sm text-ink-soft">
+            Need a notice on every page instead, like holiday hours? Go to{" "}
+            <Link href="/admin/banners" className="font-semibold text-berry underline underline-offset-4">
+              Promo Banners
+            </Link>
+            , tap Add Banner and choose <b>Site-wide Strip</b>. It shows as a thin bar at the top of every
+            page until its end date.
+          </p>
+
+          <p className="text-xs text-ink-faint">Press Save Changes below to make changes live.</p>
         </Card>
       )}
 

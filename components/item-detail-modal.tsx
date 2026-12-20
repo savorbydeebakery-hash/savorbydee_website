@@ -12,6 +12,7 @@ import { optionLabel } from "@/lib/cart/types";
 import type { MenuItemForCart, CartItemSelection } from "@/lib/cart/types";
 import { useCanOrder, useShopStatus } from "@/components/shop/shop-status";
 import { KITCHEN_NOTE } from "@/lib/menu/kitchen-note";
+import { ImageDisclaimer } from "@/components/site/image-disclaimer";
 
 interface ItemDetailModalProps {
   item: MenuItemForCart | null;
@@ -167,6 +168,8 @@ export function ItemDetailModal({ item, open, onClose }: ItemDetailModalProps) {
             />
           </div>
         )}
+        {/* The client's note on photos (Settings > Pauses & Notices). Only with a photo. */}
+        {item.image_url && <ImageDisclaimer text={shop.imageDisclaimer} className="-mt-4" />}
 
         {/* Description */}
         {item.description && (
