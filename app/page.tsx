@@ -11,6 +11,7 @@ import { BestSellers } from "@/components/home/best-sellers";
 import { BehindTheScenes } from "@/components/home/behind-the-scenes";
 import { AboutUs } from "@/components/home/about-us";
 import { Reveal } from "@/components/kinetic/reveal";
+import { reviewHeadline } from "@/lib/site/review-headline";
 import { applyDerivedWeights } from "@/lib/menu/weight-tiers";
 import { applyOptionSwitches } from "@/lib/menu/option-switches";
 import { applyPhotoRule, showPreorderPhotos } from "@/lib/menu/photos";
@@ -177,8 +178,7 @@ export default async function HomePage() {
         <ReviewsCarousel
           reviews={reviews ?? []}
           title="Indulgence Approved"
-          rating={4.6}
-          ratingSource="Google (37) · Swiggy (847)"
+          {...reviewHeadline(settings)}
         />
       </Reveal>
 

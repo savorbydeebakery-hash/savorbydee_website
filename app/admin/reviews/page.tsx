@@ -22,6 +22,38 @@ interface Review {
   sort_order: number;
 }
 
+interface HeadlineDraft {
+  review_rating: string;
+  google_review_count: string;
+  swiggy_review_count: string;
+}
+
+/** The typed boxes as columns, or a message saying what to fix. Empty hides that part. */
+function parseHeadline(d: HeadlineDraft):
+  | { review_rating: number | null; google_review_count: number | null; swiggy_review_count: number | null }
+  | string {
+  const rating = d.review_rating.trim();
+  const r = rating === "" ? null : Number(rating);
+  if (r !== null && (!Number.isFinite(r) || r < 1 || r > 5)) {
+    return "The star rating must be between 1 and 5, like 4.6. Nothing was saved.";
+  }
+  const count = (label: string, raw: string): number | null | string => {
+    const t = raw.trim().replace(/,/g, "");
+    if (t === "") return null;
+    const n = Number(t);
+    return Number.isInteger(n) && n >= 0 ? n : `${label} must be a whole number, like 37. Nothing was saved.`;
+  };
+  const google = count("The number of Google reviews", d.google_review_count);
+  if (typeof google === "string") return google;
+  const swiggy = count("The number of Swiggy ratings", d.swiggy_review_count);
+  if (typeof swiggy === "string") return swiggy;
+  return {
+    review_rating: r === null ? null : Math.round(r * 10) / 10,
+    google_review_count: google,
+    swiggy_review_count: swiggy,
+  };
+}
+
 /** A new row starts here; `id` is assigned by the database on insert. */
 const BLANK: { author_name: string; body: string; item_name: string; rating: number | null } =
   { author_name: "", body: "", item_name: "", rating: 5 };
@@ -63,6 +95,58 @@ export default function AdminReviewsPage() {
     const id = setTimeout(() => { void fetchReviews(); }, 0);
     return () => clearTimeout(id);
   }, [fetchReviews]);
+
+  // The rating and review counts beside the homepage title (migration 00060).
+  // Held as typed text and checked on save, like every other number box here.
+  const [headline, setHeadline] = useState<HeadlineDraft | null>(null);
+  const [headlineNote, setHeadlineNote] = useState<{ ok: boolean; text: string } | null>(null);
+  const [headlineSaving, setHeadlineSaving] = useState(false);
+
+  useEffect(() => {
+    let live = true;
+    void supabase
+      .from("site_settings")
+      .select("review_rating, google_review_count, swiggy_review_count")
+      .eq("id", 1)
+      .single()
+      .then(({ data, error: readError }) => {
+        if (!live) return;
+        if (readError) {
+          setHeadlineNote({
+            ok: false,
+            text: readError.code === "42703" || readError.message.includes("does not exist")
+              ? "The homepage rating can't be edited until migration 00060_review_headline.sql is applied."
+              : `Could not load the homepage rating: ${readError.message}`,
+          });
+          return;
+        }
+        const text = (v: unknown) => (v === null || v === undefined ? "" : String(v));
+        setHeadline({
+          review_rating: text(data.review_rating),
+          google_review_count: text(data.google_review_count),
+          swiggy_review_count: text(data.swiggy_review_count),
+        });
+      });
+    return () => { live = false; };
+  }, [supabase]);
+
+  const saveHeadline = async () => {
+    if (!headline) return;
+    const parsed = parseHeadline(headline);
+    if (typeof parsed === "string") {
+      setHeadlineNote({ ok: false, text: parsed });
+      return;
+    }
+    setHeadlineSaving(true);
+    setHeadlineNote(null);
+    const { error: writeError } = await supabase.from("site_settings").update(parsed).eq("id", 1);
+    setHeadlineSaving(false);
+    setHeadlineNote(
+      writeError
+        ? { ok: false, text: `Could not save: ${writeError.message}` }
+        : { ok: true, text: "Saved. The homepage shows it within about a minute." }
+    );
+  };
 
   const openNew = () => {
     setDraft(BLANK);
@@ -166,6 +250,54 @@ export default function AdminReviewsPage() {
           <Plus size={18} /> Add Review
         </Button>
       </div>
+
+      <Card className="mb-6 p-4" aria-labelledby="headline-heading">
+        <h2 id="headline-heading" className="text-base font-semibold text-ink">Rating on the homepage</h2>
+        <p className="mt-1 text-sm text-ink-soft">
+          Shown beside &ldquo;Indulgence Approved&rdquo;, like 4.6 ★ Google (37) · Swiggy (847).
+          Update the numbers as new reviews come in. Leave a box empty to hide that part.
+        </p>
+        {headline && (
+          <div className="mt-4 grid gap-3 sm:grid-cols-3">
+            <Input
+              label="Star rating (1 to 5)"
+              inputMode="decimal"
+              value={headline.review_rating}
+              placeholder="4.6"
+              onChange={(e) => setHeadline({ ...headline, review_rating: e.target.value })}
+            />
+            <Input
+              label="Google reviews"
+              inputMode="numeric"
+              value={headline.google_review_count}
+              placeholder="37"
+              onChange={(e) => setHeadline({ ...headline, google_review_count: e.target.value })}
+            />
+            <Input
+              label="Swiggy ratings"
+              inputMode="numeric"
+              value={headline.swiggy_review_count}
+              placeholder="847"
+              onChange={(e) => setHeadline({ ...headline, swiggy_review_count: e.target.value })}
+            />
+          </div>
+        )}
+        {headlineNote && (
+          <p
+            role={headlineNote.ok ? "status" : "alert"}
+            className={`mt-3 rounded-xl px-3 py-2 text-sm ${headlineNote.ok ? "bg-green-50 text-green-800" : "bg-red-50 text-red-700"}`}
+          >
+            {headlineNote.text}
+          </p>
+        )}
+        {headline && (
+          <div className="mt-3 flex justify-end">
+            <Button variant="primary" onClick={saveHeadline} disabled={headlineSaving}>
+              {headlineSaving ? "Saving..." : "Save rating"}
+            </Button>
+          </div>
+        )}
+      </Card>
 
       {error && (
         <p className="mb-4 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>
