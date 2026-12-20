@@ -31,14 +31,14 @@ test("the homepage rating and review counts can be edited", async ({ page }) => 
   // A rating out of range is refused with a sentence, and nothing is sent.
   await rating.fill("46");
   await page.getByRole("button", { name: "Save rating" }).click();
-  await expect(page.getByRole("alert")).toContainText("between 1 and 5");
+  await expect(page.getByRole("alert").filter({ hasText: "between 1 and 5" })).toBeVisible();
   expect(saved).toHaveLength(0);
 
   await rating.fill("4.7");
   await page.getByLabel("Google reviews").fill("41");
   await page.getByLabel("Swiggy ratings").fill("1,203");
   await page.getByRole("button", { name: "Save rating" }).click();
-  await expect(page.getByRole("status")).toContainText("Saved");
+  await expect(page.getByRole("status").filter({ hasText: "Saved" })).toBeVisible();
   expect(saved).toEqual([{ review_rating: 4.7, google_review_count: 41, swiggy_review_count: 1203 }]);
 });
 
